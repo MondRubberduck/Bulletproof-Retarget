@@ -512,8 +512,10 @@ _RIGIFY = {
     "spine1": ["DEF-spine.002", "ORG-spine.002"],
     "chest": ["DEF-spine.003", "ORG-spine.003"],
     "neck": ["ORG-neck", "ORG-spine.004"],
+    # head is resolved BEFORE neck1: a metarig with only 5 spine bones has no
+    # spine.006, so its head IS spine.005 (resolve() walks this table in order).
+    "head": ["ORG-head", "ORG-spine.006", "ORG-spine.005"],
     "neck1": ["ORG-neck.001", "ORG-spine.005"],
-    "head": ["ORG-head", "ORG-spine.006"],
     "shoulder_{s}": ["ORG-shoulder.{S}"],
     "upper_arm_{s}": ["ORG-upper_arm.{S}"],
     "forearm_{s}": ["ORG-forearm.{S}"],
@@ -551,8 +553,10 @@ def _rigify_names(prefix):
         "spine1": [f"{prefix}spine.002"],
         "chest": [f"{prefix}spine.003"],
         "neck": [f"{prefix}neck", f"{prefix}spine.004"],
+        # head before neck1: with only 5 spine bones (no spine.006) the head is
+        # spine.005, otherwise neck1 would steal it and head would stay unmapped.
+        "head": [f"{prefix}head", f"{prefix}spine.006", f"{prefix}spine.005"],
         "neck1": [f"{prefix}neck.001", f"{prefix}spine.005"],
-        "head": [f"{prefix}head", f"{prefix}spine.006"],
         "shoulder_{s}": [f"{prefix}shoulder.{{S}}"],
         "upper_arm_{s}": [f"{prefix}upper_arm.{{S}}"],
         "forearm_{s}": [f"{prefix}forearm.{{S}}"],
@@ -593,6 +597,54 @@ RIGIFY_DEF = StandardDef(
     exclude=("ORG-spine", "MCH-torso.parent", "torso", "root_global"),
     confidence="high (verified against a rig generated in Blender 5.2)",
     sources="Rigify generated rig in Blender 5.2; Retarget preset Rigify_Deform.py",
+)
+
+# ---------------------------------------------------------------------------
+# FreeMoCap (Skelly)
+# ---------------------------------------------------------------------------
+# The "Skelly" skeleton that FreeMoCap's Blender add-on exports to FBX: pelvis is
+# the root, spine -> spine.001 -> neck -> face (+face_end), and the clavicles hang
+# from spine.001. Fingers run through thumb.carpal / palm.01-04 metacarpals that
+# FreeMoCap's own UE/Daz export mappings skip (their bone_naming_mapping confirms
+# face = head, spine.001 = chest). There are no toe bones: each foot ends in
+# foot_{s}_end. pelvis.{S} sit between the hips and the thighs; their motion is
+# carried by the thigh world matrices, so they stay unmapped.
+_SKELLY = {
+    "hips": ["pelvis"],
+    "spine": ["spine"],
+    "chest": ["spine.001"],
+    "neck": ["neck"],
+    "head": ["face"],
+    "head_end": ["face_end"],
+    "shoulder_{s}": ["shoulder.{S}"],
+    "upper_arm_{s}": ["upper_arm.{S}"],
+    "forearm_{s}": ["forearm.{S}"],
+    "hand_{s}": ["hand.{S}"],
+    "thumb_01_{s}": ["thumb.01.{S}"],
+    "thumb_02_{s}": ["thumb.02.{S}"],
+    "thumb_03_{s}": ["thumb.03.{S}"],
+    "thumb_04_{s}": ["thumb.03.{S}_end"],
+}
+for _f in _FINGERS3:
+    for _i in (1, 2, 3):
+        _SKELLY[f"{_f}_{_i:02d}_{{s}}"] = [f"f_{_f}.{_i:02d}.{{S}}"]
+    _SKELLY[f"{_f}_04_{{s}}"] = [f"f_{_f}.03_{{S}}_end"]
+_SKELLY.update({
+    "thigh_{s}": ["thigh.{S}"],
+    "shin_{s}": ["shin.{S}"],
+    "foot_{s}": ["foot.{S}"],
+})
+FREEMOCAP_SKELLY = StandardDef(
+    "FREEMOCAP_SKELLY", "FreeMoCap (Skelly)",
+    "FreeMoCap Skelly mocap skeleton: pelvis, spine, spine.001, neck, face (head), "
+    "thumb.carpal / palm.* metacarpals; no toe bones.",
+    _expand(_SKELLY), short="FreeMoCap",
+    signature=("face", "thumb.carpal.L", "pelvis.R", "palm.02.L", "heel.02.L"),
+    sig_need=3,
+    require=("face",),  # Skelly's head is named 'face'; real metarigs never have it
+    exclude=("spine.006", "ORG-spine", "DEF-spine", "torso"),
+    confidence="high (read from FreeMoCap's armature definition and its UE/Daz export mappings)",
+    sources="FreeMoCap freemocap_armature_definition.py; bone_naming_mapping.py",
 )
 
 # ---------------------------------------------------------------------------
@@ -1001,7 +1053,7 @@ MMD = StandardDef(
 
 # Order only matters for exact score+size ties (detect keeps the earlier one).
 ALL = [UE4, UEFN, UE5, RENDERPEOPLE, CC, ACCURIG_MB, DAZ_G8, DAZ_G9, VROID, VRM_HUMANOID, RIGIFY, RIGIFY_META,
-       RIGIFY_DEF, ARP_EXPORT, ARP_RIG, ARP_FK, CMU, HUMANIK, OPTITRACK, BIPED, CATS, MMD]
+       RIGIFY_DEF, FREEMOCAP_SKELLY, ARP_EXPORT, ARP_RIG, ARP_FK, CMU, HUMANIK, OPTITRACK, BIPED, CATS, MMD]
 
 
 def register():

@@ -43,6 +43,7 @@ You do **not** need to configure bone lists or load mapping presets. As soon as 
 | **Auto-Rig Pro Export** | **Auto-Rig Pro** game export (`root.x`, `spine_01.x`, `arm_stretch.l`) | **Source ↔ Target** | Unconstrained ARP export skeleton |
 | **3ds Max Biped** | Autodesk **3ds Max Biped** (`Bip01` / `Bip001` + `Pelvis`, `L Thigh`) | **Source ↔ Target** | Works with any custom Biped character name prefix |
 | **CMU BVH** | **Carnegie Mellon** mocap library & MakeHuman/bvhacker BVHs | **Source ↔ Target** | Handles zero-length `LHipJoint` / `RHipJoint` & `LowerBack` |
+| **FreeMoCap (Skelly)** | FreeMoCap **Skelly** mocap FBX exports (`pelvis`, `spine`, `face`) | **Source ↔ Target** | 2-bone spine, head = `face`, metacarpals unmapped, no toe bones |
 | **VRChat / Cats** | **Cats Blender Plugin** & VRChat avatars (`Hips`, `Left leg`, `Left knee`) | **Source ↔ Target** | Standard VRChat humanoid naming |
 | **MMD (MikuMikuDance)** | **MMD** Japanese bone names (`センター`, `下半身`, `上半身`, `左腕`, etc.) | **Source ↔ Target** | Native Japanese MMD bone recognition |
 | **RenderPeople** | **RenderPeople** scanned rigged characters | **Source ↔ Target** | Full body + finger mapping |
