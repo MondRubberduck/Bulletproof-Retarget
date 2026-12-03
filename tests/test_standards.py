@@ -25,6 +25,8 @@ from bulletproof_retarget import skeletons as sk  # noqa: E402
 addon.standards.register()
 with open(os.path.join(HERE, "fixtures", "unreal_skeletons.json"), encoding="utf-8") as fh:
     UNREAL = json.load(fh)
+with open(os.path.join(HERE, "fixtures", "skelly_bones.json"), encoding="utf-8") as fh:
+    SKELLY = json.load(fh)
 
 HOME = os.path.expanduser("~")
 LIB = os.path.join(HOME, "Desktop", "P2M_library 5.x (2)", "P2M_library 5.x")
@@ -55,7 +57,17 @@ for _s in "LR":
     MOTIVE += [_s + b for b in ("Shoulder", "UArm", "FArm", "Hand", "Thigh", "Shin", "Foot", "Toe", "ToeEnd")]
     MOTIVE += [f"{_s}{f.title()}{i}" for f in sk.FINGERS for i in (1, 2, 3)]
 
-# Name list -> expected standard.
+# A human metarig with only 5 spine bones (no spine.006): its head is spine.005,
+# which neck1 used to steal, leaving head unmapped.
+META_5SPINE = ["spine", "spine.001", "spine.002", "spine.003", "spine.004", "spine.005", "jaw", "eye.L", "eye.R"]
+for _s in ("L", "R"):
+    META_5SPINE += [f"shoulder.{_s}", f"upper_arm.{_s}", f"forearm.{_s}", f"hand.{_s}"]
+    for _f in ("index", "middle", "ring", "pinky"):
+        META_5SPINE += [f"f_{_f}.01.{_s}", f"f_{_f}.02.{_s}", f"f_{_f}.03.{_s}"]
+    META_5SPINE += [f"thumb.01.{_s}", f"thumb.02.{_s}", f"thumb.03.{_s}",
+                    f"breast.{_s}", f"thigh.{_s}", f"shin.{_s}", f"foot.{_s}", f"toe.{_s}", f"heel.02.{_s}"]
+
+# Name list -> expected standard (optional third entry: expected head bone).
 LISTS = {
     "Epic SK_UEFN_Mannequin": ([b["name"] for b in UNREAL["UEFN"]], "UEFN_MANNEQUIN"),
     "Epic SK_Mannequin (UE5)": ([b["name"] for b in UNREAL["UE5"]], "UE5_MANNY"),
@@ -72,6 +84,10 @@ LISTS = {
     "OptiTrack with Skeleton_ prefix": (["Skeleton_" + n for n in MOTIVE], "OPTITRACK"),
     "CMU BVH": (MIXAMO_NAMES[:1] + ["LowerBack", "Spine", "Spine1", "Neck", "Neck1", "Head", "LHipJoint", "RHipJoint"]
                 + [n for n in MIXAMO_NAMES if n.startswith(_SIDES)], "CMU_BVH"),
+    "FreeMoCap Skelly (real FBX)": (SKELLY, "FREEMOCAP_SKELLY", "face"),
+    "Skelly without metacarpals": ([n for n in SKELLY if not n.startswith(("palm.", "thumb.carpal"))],
+                                   "FREEMOCAP_SKELLY", "face"),
+    "Rigify metarig, 5 spine bones": (META_5SPINE, "RIGIFY_META", "spine.005"),
 }
 
 
@@ -88,18 +104,19 @@ def bone_names(path):
 results = []
 
 
-def record(label, names, expected):
+def record(label, names, expected, expect_head=None):
     d, score, resolved = sk.detect(names)
     got = d.id if d else None
-    ok = expected is None or got == expected
+    ok = (expected is None or got == expected) and (expect_head is None or resolved.get("head") == expect_head)
     results.append({"rig": label, "expected": expected, "got": got, "score": round(score, 3), "joints": len(resolved),
-                    "chest": resolved.get("chest"), "ok": ok})
-    print(f"STD {'ok  ' if ok else 'FAIL'} {label:42} -> {got} {score:.3f}, {len(resolved)} joints, chest {resolved.get('chest')}"
+                    "chest": resolved.get("chest"), "head": resolved.get("head"), "ok": ok})
+    print(f"STD {'ok  ' if ok else 'FAIL'} {label:42} -> {got} {score:.3f}, {len(resolved)} joints, "
+          f"chest {resolved.get('chest')}, head {resolved.get('head')}"
           + ("" if ok else f" (expected {expected})"), flush=True)
 
 
-for label, (names, expected) in LISTS.items():
-    record(label, names, expected)
+for label, entry in LISTS.items():
+    record(label, *entry)
 for path, expected in FILES.items():
     if os.path.exists(path):
         record(os.path.basename(path), bone_names(path), expected)
