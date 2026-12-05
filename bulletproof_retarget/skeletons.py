@@ -141,8 +141,15 @@ for _s in SIDES:
 # like the source's (A-pose vs T-pose). These are not, because their direction
 # to the next joint is a construction detail, not posture:
 #  * ORIENT: upright pelvis and head stay upright (pure world delta).
+#    The spine bones and clavicles are in here too. Where rigs put the spine
+#    joints, and how far a clavicle bone tilts up, is just how the skeleton was
+#    built (Mixamo's clavicle points ~20 degrees up, Character Creator's is flat).
+#    Swinging them to match the source chord pitched the CC torso forward and
+#    raised its shoulders, which also pressed the arms against the body.
+#    The arms themselves are still aligned (A-pose vs T-pose), only the base of the
+#    shoulder is left in its own rest pose.
 #  * FLAT: feet and toes only turn about the vertical, so flat feet stay flat.
-ORIENT_JOINTS = {"hips", "head"}
+ORIENT_JOINTS = {"hips", "head", "spine", "spine1", "spine2", "chest"} | set(_sided("shoulder"))
 FLAT_JOINTS = {f"{b}_{s}" for b in ("foot", "toe") for s in SIDES}
 
 # Source limb segments watched for stretch (IK stretch cannot be reproduced).
